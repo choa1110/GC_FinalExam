@@ -1,0 +1,13 @@
+.idea/
+.vs/
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+*.sln
+*.suo
+*.VC.db
+*.zip
+*.tar.xz
+.DS_Store
+__pycache__/
