@@ -38,3 +38,7 @@ Unreal Engine 5.7에서 [finalexam_bjh.uproject](finalexam_bjh/finalexam_bjh.upr
 | 재장전 / 처음부터 다시 시작 | R / Backspace |
 
 [게임 기획서에서 구역별 구성과 세부 수치 보기](finalexam_bjh/PULSE_SECTOR_07_Plan.md)
+
+## AI 사용 범위
+
+초반 기획 수정 및 보강 | 언리얼 게임 제작 도움
