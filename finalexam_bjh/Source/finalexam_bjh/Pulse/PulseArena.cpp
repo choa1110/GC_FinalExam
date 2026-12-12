@@ -341,12 +341,51 @@ void APulseArena::AddLabDressing()
 		}
 	}
 
+	// Recessed ceiling turbine and a matching calibration circle on the combat floor.
+	const FVector Hub(10320, 0, 0);
+	for (int32 Index = 0; Index < 64; ++Index)
+	{
+		const FRotator Turn(0, Index * 360.0f / 64, 0);
+		const FVector Radial = Turn.Vector();
+		Place(Frames, Hub + Radial * 855 + FVector(0, 0, 697), FVector(164, 84, 62), Turn);
+		Place(Panels, Hub + Radial * 803 + FVector(0, 0, 661), FVector(45, 74, 13), Turn);
+		Place(CoolSignals, Hub + Radial * 867 + FVector(0, 0, 664), FVector(12, 78, 6), Turn);
+		Place(Frames, Hub + Radial * 805 + FVector(0, 0, 0.4), FVector(29, 79, 0.6), Turn);
+		if (Index % 4 == 0)
+		{
+			Place(Panels, Hub + Radial * 580 + FVector(0, 0, 690), FVector(390, 54, 34), Turn);
+			Place(CoolSignals, Hub + Radial * 395 + FVector(0, 0, 669), FVector(20, 48, 9), Turn);
+			Place(CoolSignals, Hub + Radial * 805 + FVector(0, 0, 0.9), FVector(24, 6, 0.3), Turn);
+		}
+	}
+	// Buttresses hug the walls so the entire wave lane stays traversable.
+	for (float Side : {-1.0f, 1.0f})
+	{
+		for (float X : {9310.0f, 9970.0f, 10630.0f, 11290.0f})
+		{
+			Place(Frames, FVector(X, Side * 1332, 415), FVector(146, 54, 580));
+			Place(Panels, FVector(X, Side * 1299, 404), FVector(105, 15, 357));
+			Place(CoolSignals, FVector(X, Side * 1289, 404), FVector(14, 7, 301));
+			const FRotator Brace(0, 0, Side * 52);
+			Place(Frames, FVector(X, Side * 1155, 595), FVector(132, 72, 411), Brace);
+			Place(WarmSignals, FVector(X, Side * 1121, 563), FVector(22, 9, 340), Brace);
+		}
+		for (int32 Fin = 0; Fin < 7; ++Fin)
+		{
+			const float Height = 480 - Fin * 50;
+			const float Y = Side * (858 + Fin * 69);
+			Place(Frames, FVector(12105, Y, 120 + Height * 0.5f), FVector(185, 62, Height));
+			Place(Panels, FVector(12006, Y, 120 + Height * 0.5f), FVector(16, 52, Height - 12));
+			Place(CoolSignals, FVector(11996, Y, 120 + Height * 0.5f), FVector(6, 9, Height - 48));
+		}
+	}
+
 	// A segmented isolation ring frames Warden's platform.
 	for (int32 Segment = 0; Segment < 24; ++Segment)
 	{
 		const float Angle = UE_TWO_PI * Segment / 24.0f;
 		const FVector Radial(0, FMath::Cos(Angle), FMath::Sin(Angle));
-		const FRotator Tangent = FRotationMatrix::MakeFromZ(FVector(0, -Radial.Z, Radial.Y)).Rotator();
+		const FRotator Tangent(0, 0, -FMath::RadiansToDegrees(Angle));
 		const FVector Center(12288, 0, 378);
 		Place(Frames, Center + Radial * 297.0f, FVector(84, 59, 79), Tangent);
 		Place(Panels, Center + FVector(-48, 0, 0) + Radial * 297.0f, FVector(15, 38, 68), Tangent);

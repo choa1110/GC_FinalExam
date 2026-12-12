@@ -5,7 +5,10 @@
 #include "PulseBoss.generated.h"
 
 class APulseCharacter;
+class ACameraActor;
+class UPointLightComponent;
 class APulseSentry;
+class UInstancedStaticMeshComponent;
 class UAnimSequence;
 class UCapsuleComponent;
 class UMaterialInstanceDynamic;
@@ -16,7 +19,7 @@ class UStaticMeshComponent;
 
 enum class EPulseBossState : uint8
 {
-	LaneWarning, LaneStrike, SweepWarning, Sweeping, BurstWarning, BurstStrike,
+	LaneWarning, LaneStrike, SweepWarning, HighWarning, GateWarning, Sweeping, BurstWarning, BurstStrike,
 	LaserWarning, LaserDescending, LaserImpact, SummonWarning, Summoned,
 	Vulnerable, Rebooting, Defeated
 };
@@ -32,8 +35,10 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 	virtual float TakeDamage(float Damage, const FDamageEvent& Event, AController* InstigatorController, AActor* Causer) override;
 	EPulseBossState GetState() const { return State; }
+	EPulseBossState GetWaveType() const { return WaveType; }
 	float GetHealthFraction() const { return Health / (bSecondPhase ? PhaseTwoHealth : PhaseOneHealth); }
 	bool IsOverclocked() const { return bSecondPhase; }
+	bool IsCrossfireActive() const { return CrossfireTime >= 0.0f; }
 	int32 GetReinforcementCount() const;
 	const TArray<TWeakObjectPtr<APulseSentry>>& GetReinforcements() const { return Reinforcements; }
 	bool IsCoreOpen() const { return State == EPulseBossState::Vulnerable && CoreOpenAlpha >= 0.93f; }
@@ -53,13 +58,23 @@ private:
 	static constexpr float LaneHalfWidth = 215.0f;
 	static constexpr float BurstRadius = 435.0f;
 	void StartAttack(const APulseCharacter& Player);
-	void WarnSweep(float Delay);
+	void WarnSweep(EPulseBossState Type, float Delay);
+	void PositionWave(float X);
+	void BuildReactor();
+	void UpdateReactor(float DeltaSeconds);
+	void BeginDestruction();
+	void UpdateDestruction(float DeltaSeconds);
+	void WarnLane(float TargetY, float Delay);
 	void WarnBurst(const FVector& LocalTarget, float Delay);
 	void WarnLaser(const FVector& LocalTarget, float Delay);
 	void DrawLaserColumn(float Progress);
+	void StartCrossfire(const FVector& Target);
+	void UpdateCrossfire(APulseCharacter& Player, const FVector& Position, float DeltaSeconds);
+	void StopCrossfire();
 	void SpawnReinforcements();
 	void ClearReinforcements();
 	void BeginReboot(APulseCharacter* Player);
+	void UpdateReboot(float Charge);
 	void ExposeCore();
 	void UpdateChestShield(float DeltaSeconds);
 	void ShowHazard(FVector Position, FVector Scale, FLinearColor Color, float Strength);
@@ -70,6 +85,8 @@ private:
 	TObjectPtr<USkeletalMeshComponent> Body;
 	UPROPERTY()
 	TObjectPtr<UCapsuleComponent> ArmorTarget;
+	UPROPERTY()
+	TArray<TObjectPtr<USceneComponent>> WingPivots;
 	UPROPERTY()
 	TArray<TObjectPtr<UStaticMeshComponent>> Armor;
 	UPROPERTY()
@@ -85,9 +102,29 @@ private:
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> Hazard;
 	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> GateWing;
+	UPROPERTY()
+	TObjectPtr<UInstancedStaticMeshComponent> Reactor;
+	UPROPERTY()
+	TObjectPtr<UMaterialInstanceDynamic> ReactorMaterial;
+	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> BurstZone;
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> LaserColumn;
+	struct FWallLaser
+	{
+		UStaticMeshComponent* Emitter = nullptr;
+		UStaticMeshComponent* Beam = nullptr;
+		UStaticMeshComponent* Highlight = nullptr;
+		UStaticMeshComponent* Path = nullptr;
+		FVector Start;
+		FVector End;
+	};
+	FWallLaser WallLasers[2];
+	UPROPERTY()
+	TObjectPtr<UMaterialInstanceDynamic> WallMaterial;
+	float CrossfireTime = -1.0f;
+	bool bCrossfireHit = false;
 	UPROPERTY()
 	TObjectPtr<UMaterialInstanceDynamic> CoreMaterial;
 	UPROPERTY()
@@ -114,6 +151,12 @@ private:
 	TObjectPtr<USoundBase> ImpactSound;
 
 	TArray<TWeakObjectPtr<APulseSentry>> Reinforcements;
+	UPROPERTY()
+	TObjectPtr<ACameraActor> FinaleCamera;
+	UPROPERTY()
+	TObjectPtr<UPointLightComponent> BlastLight;
+	float DestructionTime = 0.0f;
+	int32 NextBlast = 0;
 	EPulseBossState State = EPulseBossState::LaneWarning;
 	float Health = PhaseOneHealth;
 	float TimeLeft = 0.0f;
@@ -126,7 +169,10 @@ private:
 	FVector BurstCenter;
 	FVector LocalOrigin;
 	FTransform SectorTransform = FTransform::Identity;
-	int32 NextPattern = 0;
+	TArray<EPulseBossState> Patterns;
+	EPulseBossState WaveType = EPulseBossState::SweepWarning;
+	float ReactorAngle = 0.0f;
+	FRotator RebootFacing = FRotator::ZeroRotator;
 	int32 AttackPassesRemaining = 1;
 	bool bMoveRight = false;
 	bool bWaveHit = false;

@@ -272,8 +272,23 @@ void APulseHUD::DrawBoss(const APulseBoss& Boss, float X)
 	switch (Boss.GetState())
 	{
 	case EPulseBossState::SweepWarning:
+	case EPulseBossState::HighWarning:
+	case EPulseBossState::GateWarning:
 	case EPulseBossState::Sweeping:
-		Prompt = Boss.IsOverclocked() ? TEXT("DOUBLE WAVE  /  JUMP EACH PULSE") : TEXT("FLOOR WAVE  /  JUMP AS IT REACHES YOU");
+		if (Boss.GetWaveType() == EPulseBossState::HighWarning)
+		{
+			Prompt = TEXT("HIGH BEAM  /  HOLD SHIFT TO DUCK");
+			PromptColor = Alert;
+		}
+		else if (Boss.GetWaveType() == EPulseBossState::GateWarning)
+		{
+			Prompt = TEXT("SPLIT WALL  /  MOVE INTO THE GAP");
+			PromptColor = Alert;
+		}
+		else
+		{
+			Prompt = Boss.IsOverclocked() ? TEXT("LOW WAVE  /  JUMP FIRST, THEN DUCK") : TEXT("LOW WAVE  /  SPACE TO JUMP");
+		}
 		break;
 	case EPulseBossState::BurstWarning:
 	case EPulseBossState::BurstStrike:
@@ -303,6 +318,11 @@ void APulseHUD::DrawBoss(const APulseBoss& Boss, float X)
 		break;
 	}
 	CenterLabel(Prompt, X, 99, 0.79f, PromptColor);
+	if (Boss.IsCrossfireActive())
+	{
+		Panel(X - 164, 126, 328, 28, Amber);
+		CenterLabel(TEXT("SIDE LASERS  /  MOVE FORWARD OR BACK"), X, 131, 0.66f, Amber);
+	}
 }
 
 void APulseHUD::DrawWorldMarkers(const APulseCharacter& Player, const APulseGameMode& Mode)
